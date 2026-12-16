@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { dbQuery, dbRun } from './database.js';
+import { dbQuery, dbRun, dbReady } from './database.js';
 import { isAdmin, requireAdmin, login } from './auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -183,7 +183,14 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../dist', 'index.html'));
 });
 
-// Start Server
-app.listen(PORT, () => {
-  console.log(`🚀 Serveur CLIC Backend en cours d'exécution sur http://localhost:${PORT}`);
-});
+// Démarrage : on attend que la base soit prête (tables créées) avant d'accepter des requêtes
+dbReady
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`🚀 Serveur CLIC Backend en cours d'exécution sur http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error("Impossible d'initialiser la base de données :", err.message);
+    process.exit(1);
+  });
