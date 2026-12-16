@@ -8,6 +8,7 @@ const STATUS_COLORS = {
   Refusé: { backgroundColor: '#FFEBEE', color: '#C62828' },
 };
 const DEFAULT_STATUS_COLOR = { backgroundColor: '#E3F2FD', color: '#1976D2' };
+export const volunteerBadgeStyle = (status) => STATUS_COLORS[status] || DEFAULT_STATUS_COLOR;
 
 function VolunteersAdmin() {
   const [volunteers, setVolunteers] = useState([]);
@@ -84,7 +85,7 @@ function VolunteersAdmin() {
                   <td style={{ padding: '16px' }}>{vol.expertise}</td>
                   <td style={{ padding: '16px', fontFamily: 'var(--font-mono)' }}>{vol.date}</td>
                   <td style={{ padding: '16px' }}>
-                    <span className="badge" style={STATUS_COLORS[vol.status] || DEFAULT_STATUS_COLOR}>{vol.status}</span>
+                    <span className="badge" style={volunteerBadgeStyle(vol.status)}>{vol.status}</span>
                   </td>
                   <td style={{ padding: '16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <button type="button" aria-expanded={openId === vol.id} onClick={() => setOpenId(openId === vol.id ? null : vol.id)} style={{ border: 'none', background: 'transparent', color: 'var(--color-primary-inst)', cursor: 'pointer', fontWeight: 600, marginRight: '16px' }}>

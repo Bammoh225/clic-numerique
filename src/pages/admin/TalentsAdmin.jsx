@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { adminFetch, adminSend } from '../../adminApi';
 
 function TalentsAdmin() {
-  const [showForm, setShowForm] = useState(false);
+  const location = useLocation();
+  const [showForm, setShowForm] = useState(Boolean(location.state?.openForm));
   const [projects, setProjects] = useState([]);
 
   // Form State

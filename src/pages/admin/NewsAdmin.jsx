@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { adminFetch, adminSend } from '../../adminApi';
 
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80';
 
 function NewsAdmin() {
-  const [showForm, setShowForm] = useState(false);
+  const location = useLocation();
+  const [showForm, setShowForm] = useState(Boolean(location.state?.openForm));
   const [articles, setArticles] = useState([]);
   
   // Form State
