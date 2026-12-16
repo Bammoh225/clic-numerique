@@ -25,7 +25,7 @@ function AdminLogin({ onSuccess }) {
   return (
     <main style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'var(--color-primary-profond)', padding: 'var(--space-4)' }}>
       <form onSubmit={handleSubmit} style={{ width: '100%', maxWidth: '380px', backgroundColor: 'var(--color-blanc-pur)', borderRadius: 'var(--radius-md, 12px)', padding: 'var(--space-6)', boxShadow: 'var(--shadow-sm)' }}>
-        <img src="/Logo officiel CLIC.png" alt="CLIC" style={{ height: '40px', marginBottom: 'var(--space-4)' }} />
+        <img src="/logo-clic.png" alt="CLIC" style={{ height: '40px', marginBottom: 'var(--space-4)' }} />
         <h1 style={{ fontSize: 'var(--text-xl)', margin: '0 0 8px', fontFamily: 'var(--font-ui)' }}>Espace administration</h1>
         <p className="text-muted text-sm" style={{ margin: '0 0 var(--space-4)' }}>Accès réservé à l'équipe CLIC.</p>
         <label htmlFor="admin-password" style={{ display: 'block', fontWeight: 600, marginBottom: '8px', fontSize: 'var(--text-sm)' }}>Mot de passe</label>
@@ -74,7 +74,7 @@ function AdminLayout() {
       {/* Sidebar */}
       <aside className="admin-sidebar">
         <div style={{ padding: 'var(--space-4)', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-          <img src="/Logo officiel CLIC.png" alt="CLIC Logo" style={{ height: '32px', filter: 'brightness(0) invert(1)' }} />
+          <img src="/logo-clic.png" alt="CLIC Logo" style={{ height: '32px', filter: 'brightness(0) invert(1)' }} />
           <p className="font-mono text-xs" style={{ color: 'var(--color-accent-turq)', marginTop: '8px' }}>ADMINISTRATION</p>
         </div>
 

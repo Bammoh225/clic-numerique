@@ -599,6 +599,16 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   margin-top: 10px;
   border: none;
 }
+
+/* En-tête sur tablette / mobile : liens et bouton CTA dans le tiroir, bouton « Menu » visible */
+@media (max-width: 860px) {
+  .nav-links-desktop,
+  .btn-nav-cta { display: none; }
+  .menu-toggle-btn { display: inline-flex; min-height: 44px; }
+}
+@media (min-width: 861px) {
+  .mobile-nav-drawer.is-open { display: none; }
+}
 .home-page { overflow: hidden; }
 /* ==========================================================================
    HOME HERO - DESIGN INSPIRÉ DU PORTFOLIO TUO MAMADOU

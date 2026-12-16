@@ -24,7 +24,7 @@ function Header() {
     <header className="site-header-wrapper" onKeyDown={(event) => { if (event.key === 'Escape') closeMenu(); }}>
       <nav aria-label="Navigation principale" className={`floating-nav ${scrolled ? 'is-scrolled' : ''}`}>
         <Link to="/" className="nav-brand" aria-label="CLIC - Accueil" onClick={closeMenu}>
-          <img src="/Logo officiel CLIC.png" alt="Logo CLIC" className="nav-logo-img" />
+          <img src="/logo-clic.png" alt="Logo CLIC" className="nav-logo-img" />
           <span className="sticker s-noir nav-brand-sticker" style={{ '--cut': '3px' }}>
             <span><span className="text-or">&lt;/</span>CLIC<span className="text-or">&gt;</span></span>
           </span>

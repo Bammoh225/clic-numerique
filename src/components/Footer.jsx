@@ -9,7 +9,7 @@ function Footer() {
           {/* Marque & Mission */}
           <div>
             <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', textDecoration: 'none', marginBottom: '20px' }}>
-              <img src="/Logo officiel CLIC.png" alt="CLIC" style={{ height: '40px', filter: 'brightness(0) invert(1)' }} />
+              <img src="/logo-clic.png" alt="CLIC" style={{ height: '40px', filter: 'brightness(0) invert(1)' }} />
               <span className="sticker s-blanc" style={{ fontSize: '0.85rem', padding: '4px 12px' }}>
                 &lt;/CLIC&gt;
               </span>
