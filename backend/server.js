@@ -104,12 +104,12 @@ app.get('/api/volunteers', async (req, res) => {
 });
 
 app.post('/api/volunteers', async (req, res) => {
-  const { name, role, expertise } = req.body;
+  const { name, role, expertise, email, motivation } = req.body;
   const date = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
   try {
     const result = await dbRun(
-      'INSERT INTO volunteers (name, role, expertise, date, status) VALUES (?, ?, ?, ?, ?)',
-      [name, role || 'Mentor', expertise, date, 'Nouveau']
+      'INSERT INTO volunteers (name, role, expertise, email, motivation, date, status) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [name, role || 'Mentor', expertise, email || null, motivation || null, date, 'Nouveau']
     );
     res.status(201).json({ id: result.id, message: 'Candidature reçue' });
   } catch (err) {

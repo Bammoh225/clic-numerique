@@ -1,64 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 function Actualites() {
   const [articles, setArticles] = useState([]);
-
+  const [filter, setFilter] = useState('Tout');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   useEffect(() => {
-    fetch('/api/news')
-      .then(res => res.json())
-      .then(data => {
-        // Ne garder que les articles publiés
-        setArticles(data.filter(a => a.status === 'Publié'));
-      })
-      .catch(err => console.error(err));
+    fetch('/api/news').then((response) => { if (!response.ok) throw new Error('Chargement impossible'); return response.json(); })
+      .then((data) => setArticles(data.filter((article) => article.status === 'Publié')))
+      .catch(() => setError(true)).finally(() => setLoading(false));
   }, []);
+  const categories = useMemo(() => ['Tout', ...new Set(articles.map((article) => article.category).filter(Boolean))], [articles]);
+  const visibleArticles = filter === 'Tout' ? articles : articles.filter((article) => article.category === filter);
 
-  return (
-    <>
-      <section className="section bg-brand" style={{ paddingBottom: 'var(--space-12)' }}>
-        <div className="container">
-          <h1 style={{ color: 'var(--color-blanc-pur)' }}>Actualités & Blog</h1>
-          <p className="text-lg" style={{ color: 'var(--color-blanc-pur)', opacity: 0.8, maxWidth: '600px' }}>
-            Restez informés des dernières avancées de CLIC, de nos événements à venir et de l'impact de nos actions sur le terrain.
-          </p>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="container">
-          {/* Filtres statiques pour l'UI */}
-          <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-6)', overflowX: 'auto', paddingBottom: '8px' }}>
-            <span className="badge badge-or" style={{ padding: '8px 16px', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>Tout voir</span>
-            <span className="badge" style={{ padding: '8px 16px', fontSize: 'var(--text-sm)', backgroundColor: 'var(--color-gris-bg)', color: 'var(--color-gris-texte)', cursor: 'pointer' }}>Événement</span>
-            <span className="badge" style={{ padding: '8px 16px', fontSize: 'var(--text-sm)', backgroundColor: 'var(--color-gris-bg)', color: 'var(--color-gris-texte)', cursor: 'pointer' }}>Institutionnel</span>
-            <span className="badge" style={{ padding: '8px 16px', fontSize: 'var(--text-sm)', backgroundColor: 'var(--color-gris-bg)', color: 'var(--color-gris-texte)', cursor: 'pointer' }}>Impact</span>
-          </div>
-
-          <div className="grid-3">
-            {articles.map((art, idx) => (
-              <div className="card" key={idx} style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ height: '200px', backgroundColor: 'var(--color-gris-clair)', position: 'relative', overflow: 'hidden' }}>
-                  <img src={art.image} alt={art.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  <span className="badge badge-turq" style={{ position: 'absolute', top: 'var(--space-2)', left: 'var(--space-2)' }}>{art.category}</span>
-                </div>
-                <div style={{ padding: 'var(--space-3)', display: 'flex', flexDirection: 'column', flexGrow: 1 }}>
-                  <span className="font-mono text-xs text-muted" style={{ marginBottom: 'var(--space-2)' }}>{art.date}</span>
-                  <h4 style={{ marginBottom: 'var(--space-2)' }}>{art.title}</h4>
-                  <p className="text-sm text-muted" style={{ flexGrow: 1 }}>{art.excerpt}</p>
-                  <Link to={`/article/${art.id}`} className="btn btn-outline" style={{ marginTop: 'var(--space-3)', width: '100%', display: 'block', textAlign: 'center' }}>Lire l'article</Link>
-                </div>
-              </div>
-            ))}
-          </div>
-          
-          <div style={{ textAlign: 'center', marginTop: 'var(--space-8)' }}>
-            <button className="btn btn-secondary">Charger plus d'articles</button>
-          </div>
-        </div>
-      </section>
-    </>
-  );
+  return <div className="editorial-page"><section className="editorial-intro"><div className="container editorial-intro-inner"><span className="eyebrow">LE JOURNAL DE CLIC</span><h1>Actualités &<br /><em>idées en mouvement.</em></h1><p>Les nouvelles, initiatives et histoires publiées par le Centre pour l’Inclusion et la Culture du Numérique.</p></div><span className="intro-index">03 — ACTUALITÉS</span></section>
+    <section className="section"><div className="container"><div className="filter-list" aria-label="Filtrer les actualités">{categories.map((category) => <button key={category} type="button" className={`filter-chip ${filter === category ? 'selected' : ''}`} aria-pressed={filter === category} onClick={() => setFilter(category)}>{category}</button>)}</div>
+      {loading ? <p role="status">Chargement des actualités…</p> : error ? <p role="alert">Les actualités ne peuvent pas être chargées pour le moment.</p> : visibleArticles.length ? <div className="news-grid editorial-news-grid">{visibleArticles.map((article) => <article className="news-card" key={article.id}>{article.image && <div className="news-image"><img src={article.image} alt="" loading="lazy" /></div>}<span className="news-meta">{article.category} <span>·</span> {article.date}</span><h3>{article.title}</h3><p>{article.excerpt}</p><Link to={`/article/${article.id}`} className="text-link">Lire l’article <span aria-hidden="true">→</span></Link></article>)}</div> : <div className="empty-state"><h3>{articles.length ? 'Aucune actualité dans cette catégorie.' : 'Aucune actualité publiée pour le moment.'}</h3>{filter !== 'Tout' && <button type="button" className="text-link button-link" onClick={() => setFilter('Tout')}>Afficher toutes les actualités →</button>}</div>}
+    </div></section></div>;
 }
 
 export default Actualites;

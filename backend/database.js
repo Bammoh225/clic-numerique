@@ -72,10 +72,20 @@ function initDb() {
         name TEXT NOT NULL,
         role TEXT NOT NULL,
         expertise TEXT,
+        email TEXT,
+        motivation TEXT,
         date TEXT,
         status TEXT DEFAULT 'Nouveau'
       )
     `);
+
+    // Add the application contact fields to existing local databases.
+    db.all('PRAGMA table_info(volunteers)', (err, columns = []) => {
+      if (err) return console.error('Erreur de vérification du schéma bénévoles:', err.message);
+      const names = new Set(columns.map((column) => column.name));
+      if (!names.has('email')) db.run('ALTER TABLE volunteers ADD COLUMN email TEXT');
+      if (!names.has('motivation')) db.run('ALTER TABLE volunteers ADD COLUMN motivation TEXT');
+    });
 
     // Seed Data (Insert default mock data if table is empty)
     db.get("SELECT COUNT(*) as count FROM news", (err, row) => {

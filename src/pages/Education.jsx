@@ -1,72 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 function Education() {
   const [programs, setPrograms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
-    fetch('/api/programs')
-      .then(res => res.json())
-      .then(data => {
-        // Exclure les brouillons
-        setPrograms(data.filter(p => p.status !== 'Brouillon / À venir'));
-      })
-      .catch(err => console.error(err));
+    fetch('/api/programs').then((response) => {
+      if (!response.ok) throw new Error('Impossible de charger les programmes');
+      return response.json();
+    }).then((data) => setPrograms(data.filter((program) => !['Brouillon', 'Brouillon / À venir'].includes(program.status))))
+      .catch(() => setError(true)).finally(() => setLoading(false));
   }, []);
 
-  return (
-    <>
-      <section className="section bg-brand" style={{ paddingBottom: 'var(--space-16)' }}>
-        <div className="container" style={{ textAlign: 'center' }}>
-          <h1 style={{ color: 'var(--color-blanc-pur)' }}>Nos Actions : Éducation Digitale</h1>
-          <p className="text-lg" style={{ color: 'var(--color-blanc-pur)', opacity: 0.8, maxWidth: '700px', margin: '0 auto' }}>
-            Un espace d'apprentissage ouvert à tous. Acquérez les compétences essentielles du 21e siècle avec nos ressources gratuites, conçues par des experts du terrain.
-          </p>
-        </div>
-      </section>
-
-      <section className="section" style={{ marginTop: '-100px' }}>
-        <div className="container">
-          <div className="grid-4">
-            {programs.map((prog, index) => (
-              <div className="card" key={index} style={{ padding: 'var(--space-4)', display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: 'var(--text-4xl)', marginBottom: 'var(--space-3)' }}>🎓</div>
-                <h4 style={{ marginBottom: 'var(--space-2)' }}>{prog.title}</h4>
-                
-                <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-3)' }}>
-                  <span className="badge badge-turq">{prog.cohort}</span>
-                </div>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'auto', paddingTop: 'var(--space-3)', borderTop: '1px solid var(--color-gris-bordure)' }}>
-                  <span className="text-xs text-muted font-mono">Places: {prog.capacity}</span>
-                  <span className="text-xs text-muted font-mono">{prog.status}</span>
-                </div>
-                
-                <button className="btn btn-outline" style={{ marginTop: 'var(--space-3)', width: '100%' }}>Voir détails</button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section bg-light">
-        <div className="container grid-2" style={{ alignItems: 'center' }}>
-          <div>
-            <h2>Envie d'aller plus loin ?</h2>
-            <p className="text-lg text-muted">
-              Nous organisons régulièrement des cohortes de formation intensive en présentiel. Rejoignez notre prochain Bootcamp pour un accompagnement personnalisé.
-            </p>
-            <Link to="/benevolat" className="btn btn-primary" style={{ marginTop: 'var(--space-3)' }}>Découvrir les Bootcamps</Link>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <div style={{ width: '100%', maxWidth: '400px', aspectRatio: '1', backgroundColor: 'var(--color-gris-clair)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-gris-texte)', overflow: 'hidden', boxShadow: 'var(--shadow-md)' }}>
-              <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80" alt="Étudiants en Bootcamp" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
+  return <div className="editorial-page">
+    <section className="editorial-intro"><div className="container editorial-intro-inner"><span className="eyebrow">APPRENDRE · COMPRENDRE · CRÉER</span><h1>Le numérique<br /><em>à la portée de tous.</em></h1><p>Des parcours pour découvrir les usages numériques et développer des compétences utiles, adaptés aux informations publiées par CLIC.</p><Link to="/benevolat" className="btn btn-primary">Échanger avec CLIC <span aria-hidden="true">↗</span></Link></div><span className="intro-index">02 — PROGRAMMES</span></section>
+    <section className="section"><div className="container"><div className="editorial-section-head"><div><span className="eyebrow">LES PARCOURS DISPONIBLES</span><h2>Programmes & cohortes</h2></div><p>Consultez les formations actuellement présentées par l’équipe CLIC.</p></div>
+      {loading ? <p role="status">Chargement des programmes…</p> : error ? <p role="alert">Les programmes ne peuvent pas être chargés pour le moment.</p> : programs.length ? <div className="editorial-cards">{programs.map((program, index) => <article className="editorial-card program-page-card" key={program.id}><div className={`editorial-card-art tone-${index % 3}`} aria-hidden="true"><span>CLIC / FORMATION</span><b>0{index + 1}</b></div><div className="editorial-card-body"><span className="program-status">{program.status}</span><h3>{program.title}</h3><p className="card-cohort">{program.cohort}</p><div className="card-facts"><span>Capacité : {program.capacity || '—'}</span><span>Participants : {program.participants ?? '—'}</span></div><Link to="/benevolat" className="text-link">Se renseigner <span aria-hidden="true">→</span></Link></div></article>)}</div> : <div className="empty-state"><h3>Les prochaines cohortes seront annoncées ici.</h3><p>En attendant, découvrez les actualités et les actions de CLIC.</p><Link to="/actualites" className="text-link">Voir les actualités →</Link></div>}
+    </div></section>
+    <section className="editorial-cta"><div className="container editorial-cta-inner"><span className="eyebrow">PARTAGER LE SAVOIR</span><h2>Vous souhaitez contribuer<br />à la culture numérique ?</h2><Link to="/benevolat" className="btn btn-light">Rejoindre CLIC <span aria-hidden="true">↗</span></Link></div></section>
+  </div>;
 }
 
 export default Education;
