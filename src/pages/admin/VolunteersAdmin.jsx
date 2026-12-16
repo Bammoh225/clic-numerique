@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../adminApi';
 
 function VolunteersAdmin() {
   const [volunteers, setVolunteers] = useState([]);
 
   const fetchVolunteers = async () => {
     try {
-      const response = await fetch('/api/volunteers');
+      const response = await adminFetch('/api/volunteers');
       const data = await response.json();
       setVolunteers(data);
     } catch (error) {

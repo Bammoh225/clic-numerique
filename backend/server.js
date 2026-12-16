@@ -3,12 +3,16 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { dbQuery, dbRun } from './database.js';
+import { isAdmin, requireAdmin, login } from './auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Render / Vercel passent par un proxy : nécessaire pour obtenir la vraie IP (limitation des connexions)
+app.set('trust proxy', 1);
 
 app.use(cors());
 app.use(express.json());
@@ -17,18 +21,30 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, '../dist')));
 
 // ==========================================
+// ROUTES : AUTHENTIFICATION ADMIN
+// ==========================================
+app.post('/api/auth/login', login);
+
+app.get('/api/auth/me', requireAdmin, (req, res) => {
+  res.json({ ok: true });
+});
+
+// ==========================================
 // ROUTES : ACTUALITÉS (NEWS)
 // ==========================================
 app.get('/api/news', async (req, res) => {
   try {
-    const news = await dbQuery('SELECT * FROM news ORDER BY id DESC');
+    // Le public ne voit que les articles publiés ; l'admin voit aussi les brouillons
+    const news = isAdmin(req)
+      ? await dbQuery('SELECT * FROM news ORDER BY id DESC')
+      : await dbQuery("SELECT * FROM news WHERE status = 'Publié' ORDER BY id DESC");
     res.json(news);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.post('/api/news', async (req, res) => {
+app.post('/api/news', requireAdmin, async (req, res) => {
   const { title, category, date, excerpt, content, image, status } = req.body;
   try {
     const result = await dbRun(
@@ -46,14 +62,16 @@ app.post('/api/news', async (req, res) => {
 // ==========================================
 app.get('/api/programs', async (req, res) => {
   try {
-    const programs = await dbQuery('SELECT * FROM programs ORDER BY id DESC');
+    const programs = isAdmin(req)
+      ? await dbQuery('SELECT * FROM programs ORDER BY id DESC')
+      : await dbQuery("SELECT * FROM programs WHERE status NOT IN ('Brouillon', 'Brouillon / À venir') ORDER BY id DESC");
     res.json(programs);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.post('/api/programs', async (req, res) => {
+app.post('/api/programs', requireAdmin, async (req, res) => {
   const { title, cohort, capacity, participants, status } = req.body;
   try {
     const result = await dbRun(
@@ -71,14 +89,16 @@ app.post('/api/programs', async (req, res) => {
 // ==========================================
 app.get('/api/talents', async (req, res) => {
   try {
-    const talents = await dbQuery('SELECT * FROM talents ORDER BY id DESC');
+    const talents = isAdmin(req)
+      ? await dbQuery('SELECT * FROM talents ORDER BY id DESC')
+      : await dbQuery("SELECT * FROM talents WHERE visibility = 'Publique' ORDER BY id DESC");
     res.json(talents);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.post('/api/talents', async (req, res) => {
+app.post('/api/talents', requireAdmin, async (req, res) => {
   const { name, author, role, visibility, description, link } = req.body;
   try {
     const result = await dbRun(
@@ -94,7 +114,8 @@ app.post('/api/talents', async (req, res) => {
 // ==========================================
 // ROUTES : BÉNÉVOLES (VOLUNTEERS)
 // ==========================================
-app.get('/api/volunteers', async (req, res) => {
+// Données personnelles (emails, motivations) : réservé à l'admin
+app.get('/api/volunteers', requireAdmin, async (req, res) => {
   try {
     const volunteers = await dbQuery('SELECT * FROM volunteers ORDER BY id DESC');
     res.json(volunteers);

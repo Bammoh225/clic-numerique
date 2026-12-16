@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../adminApi';
 
 function NewsAdmin() {
   const [showForm, setShowForm] = useState(false);
@@ -13,7 +14,7 @@ function NewsAdmin() {
 
   const fetchNews = async () => {
     try {
-      const response = await fetch('/api/news');
+      const response = await adminFetch('/api/news');
       const data = await response.json();
       setArticles(data);
     } catch (error) {
@@ -29,7 +30,7 @@ function NewsAdmin() {
     if (e) e.preventDefault();
     const finalStatus = forceStatus || status;
     try {
-      await fetch('/api/news', {
+      await adminFetch('/api/news', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

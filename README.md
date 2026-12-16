@@ -22,6 +22,7 @@ Ouvrez un terminal et naviguez dans le dossier `backend` :
 ```bash
 cd backend
 npm install
+cp .env.example .env   # puis choisissez un mot de passe dans ADMIN_PASSWORD
 npm run dev
 ```
 *(Le serveur backend démarrera sur `http://localhost:3000` et créera la base de données automatiquement si elle n'existe pas).*
@@ -42,9 +43,26 @@ npm run dev
 Pour montrer la puissance de la plateforme à votre équipe, suivez ce flux :
 
 1. **Visiteur public** : Allez sur la page **"S'engager" (Bénévolat)** et remplissez le formulaire avec un profil inventé. Validez la soumission.
-2. **Espace Admin** : Cliquez sur le bouton "Espace Admin" dans le menu de navigation (en haut à droite).
+2. **Espace Admin** : Cliquez sur le lien "Admin" en bas de page et connectez-vous avec le mot de passe défini dans `ADMIN_PASSWORD`.
 3. **Validation** : Allez dans la rubrique **"Bénévoles"**. Vous verrez la candidature que vous venez de soumettre s'afficher en temps réel.
 4. **Gestion de contenu** : Allez dans **"Actualités"**, rédigez un faux article et choisissez le statut "Publié".
 5. **Résultat public** : Retournez sur le site public (page Actualités ou Accueil), l'article apparaîtra immédiatement.
 
 Tout est entièrement connecté et géré de manière persistante par la base de données SQLite !
+
+---
+
+## 🔒 Accès administrateur
+
+L'espace `/admin` et toutes les opérations d'écriture de l'API sont protégés par mot de passe.
+
+| Variable | Rôle |
+| --- | --- |
+| `ADMIN_PASSWORD` | **Obligatoire.** Mot de passe de l'espace admin. Sans elle, la connexion est désactivée. |
+| `ADMIN_SECRET` | Optionnelle. Clé de signature des sessions (chaîne aléatoire longue). Sans elle, les sessions expirent à chaque redémarrage. |
+
+* **En local** : dans `backend/.env` (jamais commité).
+* **En production (Render)** : onglet *Environment* du service backend.
+
+Les sessions durent 8 heures. Après 5 mots de passe erronés, une IP est bloquée 15 minutes.
+Côté public, l'API ne renvoie que les contenus publiés ; la liste des bénévoles (données personnelles) est réservée à l'admin.

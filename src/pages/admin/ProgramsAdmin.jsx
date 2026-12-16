@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../adminApi';
 
 function ProgramsAdmin() {
   const [showForm, setShowForm] = useState(false);
@@ -13,7 +14,7 @@ function ProgramsAdmin() {
   // Load programs from API
   const fetchPrograms = async () => {
     try {
-      const response = await fetch('/api/programs');
+      const response = await adminFetch('/api/programs');
       const data = await response.json();
       setPrograms(data);
     } catch (error) {
@@ -29,7 +30,7 @@ function ProgramsAdmin() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await fetch('/api/programs', {
+      await adminFetch('/api/programs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { adminFetch } from '../../adminApi';
 
 function TalentsAdmin() {
   const [showForm, setShowForm] = useState(false);
@@ -13,7 +14,7 @@ function TalentsAdmin() {
 
   const fetchTalents = async () => {
     try {
-      const response = await fetch('/api/talents');
+      const response = await adminFetch('/api/talents');
       const data = await response.json();
       setProjects(data);
     } catch (error) {
@@ -28,7 +29,7 @@ function TalentsAdmin() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await fetch('/api/talents', {
+      await adminFetch('/api/talents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
