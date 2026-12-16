@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Outlet, Navigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import A11yWidget from './components/A11yWidget';
@@ -10,6 +10,7 @@ import Benevolat from './pages/Benevolat';
 import Actualites from './pages/Actualites';
 import Talents from './pages/Talents';
 import Article from './pages/Article';
+import NotFound from './pages/NotFound';
 
 import AdminLayout from './components/AdminLayout';
 import Dashboard from './pages/admin/Dashboard';
@@ -49,6 +50,7 @@ function App() {
           <Route path="actualites" element={<Actualites />} />
           <Route path="talents" element={<Talents />} />
           <Route path="article/:id" element={<Article />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         {/* Routes Administration */}
@@ -58,6 +60,8 @@ function App() {
           <Route path="programs" element={<ProgramsAdmin />} />
           <Route path="talents" element={<TalentsAdmin />} />
           <Route path="volunteers" element={<VolunteersAdmin />} />
+          {/* Adresse admin inconnue : retour au tableau de bord */}
+          <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
       </Routes>
     </Router>
