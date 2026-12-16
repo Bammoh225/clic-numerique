@@ -21,6 +21,18 @@ export async function adminFetch(url, options = {}) {
   return response;
 }
 
+// Envoie une création / modification / suppression et lève une erreur lisible en cas d'échec.
+export async function adminSend(url, method, body) {
+  const response = await adminFetch(url, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "L'opération a échoué");
+  return data;
+}
+
 export async function loginAdmin(password) {
   const response = await fetch('/api/auth/login', {
     method: 'POST',

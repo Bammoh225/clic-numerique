@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { adminFetch } from '../../adminApi';
+import { adminFetch, adminSend } from '../../adminApi';
 
 function ProgramsAdmin() {
   const [showForm, setShowForm] = useState(false);
@@ -10,6 +10,41 @@ function ProgramsAdmin() {
   const [cohort, setCohort] = useState('');
   const [capacity, setCapacity] = useState('');
   const [status, setStatus] = useState('Brouillon / À venir');
+  const [participants, setParticipants] = useState(0);
+  const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState('');
+
+  const resetForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setTitle('');
+    setCohort('');
+    setCapacity('');
+    setParticipants(0);
+    setStatus('Brouillon / À venir');
+    setError('');
+  };
+
+  const startEdit = (prog) => {
+    setEditingId(prog.id);
+    setTitle(prog.title || '');
+    setCohort(prog.cohort || '');
+    setCapacity(prog.capacity ?? '');
+    setParticipants(prog.participants ?? 0);
+    setStatus(prog.status || 'Brouillon / À venir');
+    setError('');
+    setShowForm(true);
+  };
+
+  const handleDelete = async (prog) => {
+    if (!window.confirm(`Supprimer définitivement le programme « ${prog.title} » (${prog.cohort}) ?`)) return;
+    try {
+      await adminSend(`/api/programs/${prog.id}`, 'DELETE');
+      fetchPrograms();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   // Load programs from API
   const fetchPrograms = async () => {
@@ -26,30 +61,20 @@ function ProgramsAdmin() {
     fetchPrograms();
   }, []);
 
-  // Submit new program to API
+  // Création ou modification d'un programme
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const payload = { title, cohort, capacity, status };
     try {
-      await adminFetch('/api/programs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          cohort,
-          capacity,
-          participants: 0,
-          status
-        })
-      });
-      // Reset form and reload list
-      setShowForm(false);
-      setTitle('');
-      setCohort('');
-      setCapacity('');
-      setStatus('Brouillon / À venir');
+      if (editingId) {
+        await adminSend(`/api/programs/${editingId}`, 'PUT', { ...payload, participants: Number(participants) || 0 });
+      } else {
+        await adminSend('/api/programs', 'POST', { ...payload, participants: 0 });
+      }
+      resetForm();
       fetchPrograms();
-    } catch (error) {
-      console.error('Erreur lors de la création du programme:', error);
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -57,14 +82,16 @@ function ProgramsAdmin() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
         <p className="text-muted">Gérez les programmes de formation, bootcamps et cohortes.</p>
-        <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+        <button className="btn btn-primary" onClick={() => (showForm ? resetForm() : setShowForm(true))}>
           {showForm ? 'Annuler' : '+ Nouveau Programme'}
         </button>
       </div>
 
+      {error && <p role="alert" style={{ color: '#D32F2F', marginBottom: 'var(--space-3)' }}>{error}</p>}
+
       {showForm ? (
         <div className="card" style={{ padding: 'var(--space-6)', backgroundColor: 'var(--color-blanc-pur)' }}>
-          <h3 style={{ marginBottom: 'var(--space-4)' }}>Créer un programme</h3>
+          <h3 style={{ marginBottom: 'var(--space-4)' }}>{editingId ? 'Modifier le programme' : 'Créer un programme'}</h3>
           <form onSubmit={handleSubmit}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)', marginBottom: 'var(--space-3)' }}>
               <div>
@@ -80,10 +107,16 @@ function ProgramsAdmin() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)', marginBottom: 'var(--space-4)' }}>
               <div>
                 <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: 'var(--text-sm)' }}>Nombre de places (Capacité)</label>
-                <input type="number" required value={capacity} onChange={e => setCapacity(e.target.value)} placeholder="Ex: 50" style={{ width: '100%', padding: '12px', border: '1px solid var(--color-gris-bordure)', borderRadius: 'var(--radius-sm)' }} />
+                <input type="number" min="0" required value={capacity} onChange={e => setCapacity(e.target.value)} placeholder="Ex: 50" style={{ width: '100%', padding: '12px', border: '1px solid var(--color-gris-bordure)', borderRadius: 'var(--radius-sm)' }} />
               </div>
+              {editingId && (
+                <div>
+                  <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: 'var(--text-sm)' }}>Nombre d'inscrits</label>
+                  <input type="number" min="0" required value={participants} onChange={e => setParticipants(e.target.value)} style={{ width: '100%', padding: '12px', border: '1px solid var(--color-gris-bordure)', borderRadius: 'var(--radius-sm)' }} />
+                </div>
+              )}
               <div>
-                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: 'var(--text-sm)' }}>Statut initial</label>
+                <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: 'var(--text-sm)' }}>{editingId ? 'Statut' : 'Statut initial'}</label>
                 <select value={status} onChange={e => setStatus(e.target.value)} style={{ width: '100%', padding: '12px', border: '1px solid var(--color-gris-bordure)', borderRadius: 'var(--radius-sm)', backgroundColor: 'white' }}>
                   <option>Brouillon / À venir</option>
                   <option>Inscriptions Ouvertes</option>
@@ -94,8 +127,8 @@ function ProgramsAdmin() {
             </div>
 
             <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', borderTop: '1px solid var(--color-gris-bordure)', paddingTop: 'var(--space-4)' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowForm(false)}>Annuler</button>
-              <button type="submit" className="btn btn-primary">Enregistrer le programme</button>
+              <button type="button" className="btn btn-outline" onClick={resetForm}>Annuler</button>
+              <button type="submit" className="btn btn-primary">{editingId ? 'Enregistrer les modifications' : 'Enregistrer le programme'}</button>
             </div>
           </form>
         </div>
@@ -129,7 +162,8 @@ function ProgramsAdmin() {
                     }}>{prog.status}</span>
                   </td>
                   <td style={{ padding: '16px', textAlign: 'right' }}>
-                    <button style={{ border: 'none', background: 'transparent', color: 'var(--color-primary-inst)', cursor: 'pointer', fontWeight: 600 }}>Gérer</button>
+                    <button type="button" onClick={() => startEdit(prog)} style={{ border: 'none', background: 'transparent', color: 'var(--color-primary-inst)', cursor: 'pointer', fontWeight: 600, marginRight: '16px' }}>Éditer</button>
+                    <button type="button" onClick={() => handleDelete(prog)} style={{ border: 'none', background: 'transparent', color: '#D32F2F', cursor: 'pointer', fontWeight: 600 }}>Supprimer</button>
                   </td>
                 </tr>
               ))}

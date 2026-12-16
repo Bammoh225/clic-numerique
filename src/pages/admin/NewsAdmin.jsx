@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { adminFetch } from '../../adminApi';
+import { adminFetch, adminSend } from '../../adminApi';
+
+const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1517048676732-d65bc937f952?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80';
 
 function NewsAdmin() {
   const [showForm, setShowForm] = useState(false);
@@ -11,6 +13,43 @@ function NewsAdmin() {
   const [excerpt, setExcerpt] = useState('');
   const [content, setContent] = useState('');
   const [status, setStatus] = useState('Brouillon');
+  const [image, setImage] = useState('');
+  const [editingId, setEditingId] = useState(null);
+  const [error, setError] = useState('');
+
+  const resetForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setTitle('');
+    setCategory('Événement');
+    setExcerpt('');
+    setContent('');
+    setStatus('Brouillon');
+    setImage('');
+    setError('');
+  };
+
+  const startEdit = (art) => {
+    setEditingId(art.id);
+    setTitle(art.title || '');
+    setCategory(art.category || 'Événement');
+    setExcerpt(art.excerpt || '');
+    setContent(art.content || '');
+    setStatus(art.status || 'Brouillon');
+    setImage(art.image || '');
+    setError('');
+    setShowForm(true);
+  };
+
+  const handleDelete = async (art) => {
+    if (!window.confirm(`Supprimer définitivement l'article « ${art.title} » ?`)) return;
+    try {
+      await adminSend(`/api/news/${art.id}`, 'DELETE');
+      fetchNews();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
 
   const fetchNews = async () => {
     try {
@@ -28,30 +67,21 @@ function NewsAdmin() {
 
   const handleSubmit = async (e, forceStatus) => {
     if (e) e.preventDefault();
-    const finalStatus = forceStatus || status;
+    if (!title.trim()) return setError("Le titre de l'article est obligatoire.");
+    const payload = { title, category, excerpt, content, image: image.trim() || DEFAULT_IMAGE, status: forceStatus || status };
     try {
-      await adminFetch('/api/news', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          category,
+      if (editingId) {
+        await adminSend(`/api/news/${editingId}`, 'PUT', payload);
+      } else {
+        await adminSend('/api/news', 'POST', {
+          ...payload,
           date: new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' }),
-          excerpt,
-          content,
-          image: "https://images.unsplash.com/photo-1517048676732-d65bc937f952?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80",
-          status: finalStatus
-        })
-      });
-      setShowForm(false);
-      setTitle('');
-      setCategory('Événement');
-      setExcerpt('');
-      setContent('');
-      setStatus('Brouillon');
+        });
+      }
+      resetForm();
       fetchNews();
-    } catch (error) {
-      console.error('Erreur creation article:', error);
+    } catch (err) {
+      setError(err.message);
     }
   };
 
@@ -59,14 +89,16 @@ function NewsAdmin() {
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
         <p className="text-muted">Gérez les articles de blog et actualités affichés sur le site public.</p>
-        <button className="btn btn-primary" onClick={() => setShowForm(!showForm)}>
+        <button className="btn btn-primary" onClick={() => (showForm ? resetForm() : setShowForm(true))}>
           {showForm ? 'Annuler' : '+ Nouvel article'}
         </button>
       </div>
 
+      {error && <p role="alert" style={{ color: '#D32F2F', marginBottom: 'var(--space-3)' }}>{error}</p>}
+
       {showForm ? (
         <div className="card" style={{ padding: 'var(--space-6)', backgroundColor: 'var(--color-blanc-pur)' }}>
-          <h3 style={{ marginBottom: 'var(--space-4)' }}>Rédiger un article</h3>
+          <h3 style={{ marginBottom: 'var(--space-4)' }}>{editingId ? "Modifier l'article" : 'Rédiger un article'}</h3>
           <form>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 'var(--space-4)' }}>
               
@@ -89,6 +121,11 @@ function NewsAdmin() {
             </div>
 
             <div style={{ marginBottom: 'var(--space-3)' }}>
+              <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: 'var(--text-sm)' }}>Image (URL, optionnelle)</label>
+              <input type="url" value={image} onChange={e => setImage(e.target.value)} placeholder="https://… (une image par défaut est utilisée si vide)" style={{ width: '100%', padding: '12px', border: '1px solid var(--color-gris-bordure)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-base)' }} />
+            </div>
+
+            <div style={{ marginBottom: 'var(--space-3)' }}>
               <label style={{ display: 'block', fontWeight: '600', marginBottom: '8px', fontSize: 'var(--text-sm)' }}>Extrait (Court résumé pour la carte)</label>
               <textarea value={excerpt} onChange={e => setExcerpt(e.target.value)} rows="2" placeholder="Saisissez un bref résumé..." style={{ width: '100%', padding: '12px', border: '1px solid var(--color-gris-bordure)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-base)', resize: 'vertical' }}></textarea>
             </div>
@@ -105,9 +142,9 @@ function NewsAdmin() {
             </div>
             
             <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'flex-end', borderTop: '1px solid var(--color-gris-bordure)', paddingTop: 'var(--space-4)' }}>
-              <button type="button" className="btn btn-outline" onClick={() => setShowForm(false)}>Annuler</button>
+              <button type="button" className="btn btn-outline" onClick={resetForm}>Annuler</button>
               <button type="button" className="btn" style={{ backgroundColor: 'var(--color-gris-bg)', color: 'var(--color-noir-digital)' }} onClick={(e) => handleSubmit(e, 'Brouillon')}>Enregistrer en brouillon</button>
-              <button type="button" className="btn btn-primary" onClick={(e) => handleSubmit(e, 'Publié')}>Publier l'article</button>
+              <button type="button" className="btn btn-primary" onClick={(e) => handleSubmit(e, 'Publié')}>{editingId && status === 'Publié' ? 'Enregistrer' : "Publier l'article"}</button>
             </div>
           </form>
         </div>
@@ -142,8 +179,8 @@ function NewsAdmin() {
                     )}
                   </td>
                   <td style={{ padding: '16px', textAlign: 'right' }}>
-                    <button style={{ border: 'none', background: 'transparent', color: 'var(--color-primary-inst)', cursor: 'pointer', fontWeight: 600, marginRight: '16px' }}>Éditer</button>
-                    <button style={{ border: 'none', background: 'transparent', color: '#D32F2F', cursor: 'pointer', fontWeight: 600 }}>Supprimer</button>
+                    <button type="button" onClick={() => startEdit(art)} style={{ border: 'none', background: 'transparent', color: 'var(--color-primary-inst)', cursor: 'pointer', fontWeight: 600, marginRight: '16px' }}>Éditer</button>
+                    <button type="button" onClick={() => handleDelete(art)} style={{ border: 'none', background: 'transparent', color: '#D32F2F', cursor: 'pointer', fontWeight: 600 }}>Supprimer</button>
                   </td>
                 </tr>
               ))}

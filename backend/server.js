@@ -99,11 +99,11 @@ app.get('/api/talents', async (req, res) => {
 });
 
 app.post('/api/talents', requireAdmin, async (req, res) => {
-  const { name, author, role, visibility, description, link } = req.body;
+  const { name, author, role, visibility, description, link, image } = req.body;
   try {
     const result = await dbRun(
-      'INSERT INTO talents (name, author, role, visibility, description, link) VALUES (?, ?, ?, ?, ?, ?)',
-      [name, author, role, visibility || 'Masqué', description, link]
+      'INSERT INTO talents (name, author, role, visibility, description, link, image) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [name, author, role, visibility || 'Masqué', description, link, image || null]
     );
     res.status(201).json({ id: result.id, message: 'Talent créé' });
   } catch (err) {
@@ -137,6 +137,44 @@ app.post('/api/volunteers', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// ==========================================
+// ROUTES : MODIFICATION & SUPPRESSION (ADMIN)
+// ==========================================
+// Seuls les champs listés peuvent être modifiés pour chaque table.
+const EDITABLE_FIELDS = {
+  news: ['title', 'category', 'date', 'excerpt', 'content', 'image', 'status'],
+  programs: ['title', 'cohort', 'capacity', 'participants', 'status'],
+  talents: ['name', 'author', 'role', 'description', 'link', 'image', 'visibility'],
+  volunteers: ['status'],
+};
+
+for (const [table, fields] of Object.entries(EDITABLE_FIELDS)) {
+  app.put(`/api/${table}/:id`, requireAdmin, async (req, res) => {
+    const updates = fields.filter((field) => req.body[field] !== undefined);
+    if (!updates.length) return res.status(400).json({ error: 'Aucun champ à modifier' });
+    try {
+      const result = await dbRun(
+        `UPDATE ${table} SET ${updates.map((field) => `${field} = ?`).join(', ')} WHERE id = ?`,
+        [...updates.map((field) => req.body[field]), req.params.id]
+      );
+      if (!result.changes) return res.status(404).json({ error: 'Élément introuvable' });
+      res.json({ message: 'Modifié' });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete(`/api/${table}/:id`, requireAdmin, async (req, res) => {
+    try {
+      const result = await dbRun(`DELETE FROM ${table} WHERE id = ?`, [req.params.id]);
+      if (!result.changes) return res.status(404).json({ error: 'Élément introuvable' });
+      res.json({ message: 'Supprimé' });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+}
 
 // ==========================================
 // ROUTE FALLBACK (POUR REACT ROUTER)
